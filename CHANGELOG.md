@@ -5,6 +5,24 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Changed
+- Updated dependencies and updated code to work with Symfony ^8.0, Doctrine ORM ^3.0 / DBAL ^4.0, Monolog ^3.0
+  and PHP >=8.4.
+- Console commands declare their name and description with `#[AsCommand]`.
+
+### Breaking changes
+- PHP >= 8.4, Symfony ^8.0, Doctrine ORM ^3.0, DBAL ^4.0.
+- `doctrine/cache` is no longer supported. The services named by `cache_queue_maintenance_strategy__cache_service_name`
+  and `new_deployments_detector_strategy__cache_service_name` must implement `Psr\Cache\CacheItemPoolInterface`.
+  The cache keys are stored in the given pool's format. A pool that reads the old doctrine/cache storage keeps
+  reading the maintenance marker and deployment stamp an older version wrote; any other pool does not.
+- `QueueTaskDispatcher::dispatch()` writes the queue task through its own entity manager, which shares the
+  connection, configuration and event manager of the injected one, as ORM 3 cannot flush a single entity. It returns
+  a reference to the task managed by the injected entity manager, so other pending changes are not flushed.
+- Without an `internalQueueConsumerEntityManager`, `AbstractQueueConsumer` writes the task status through its own entity
+  manager, which shares the connection, configuration and event manager of the application's one, as ORM 3 cannot
+  flush a single entity. Changes a consumer leaves unflushed are no longer written with the status, and `$this->task`
+  is not managed by the application's entity manager, so do not re-fetch it there.
 
 ## [6.1.1] - 2026-10-23
 ### Changed

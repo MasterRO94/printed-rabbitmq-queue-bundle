@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Printed\Bundle\Queue\Command;
 
 use Printed\Bundle\Queue\Service\QueueMaintenance;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -12,21 +13,16 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * {@inheritdoc}
  */
+#[AsCommand(
+    name: 'queue:maintenance:up',
+    description: 'Puts the queue in to maintenance mode',
+    help: 'Maintenance mode tells all queue works to complete the first job and stop',
+)]
 class MaintenanceUpCommand extends Command
 {
     public function __construct(private readonly QueueMaintenance $queueMaintenance)
     {
         parent::__construct();
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    protected function configure(): void
-    {
-        $this->setName('queue:maintenance:up');
-        $this->setDescription('Puts the queue in to maintenance mode');
-        $this->setHelp('Maintenance mode tells all queue works to complete the first job and stop');
     }
 
     /**

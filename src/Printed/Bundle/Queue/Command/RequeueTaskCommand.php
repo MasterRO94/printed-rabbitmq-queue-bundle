@@ -8,6 +8,7 @@ use Printed\Bundle\Queue\Helper\QueueTaskHelper;
 use Printed\Bundle\Queue\Repository\QueueTaskRepository;
 use Printed\Bundle\Queue\Service\QueueTaskDispatcher;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -17,6 +18,11 @@ use RabbitMq;
 /**
  * {@inheritdoc}
  */
+#[AsCommand(
+    name: 'queue:requeue-task',
+    description: 'Re-queues a task. Should be used with great care (preferably never)',
+    help: 'This command allows to perform dangerous stuff and is mostly useful only for debugging.',
+)]
 class RequeueTaskCommand extends Command
 {
     public function __construct(
@@ -33,10 +39,6 @@ class RequeueTaskCommand extends Command
      */
     protected function configure(): void
     {
-        $this->setName('queue:requeue-task');
-        $this->setDescription("Re-queues a task. Should be used with great care (preferably never)");
-        $this->setHelp('This command allows to perform dangerous stuff and is mostly useful only for debugging.');
-
         $this->addArgument('queue-task-id', InputArgument::REQUIRED, 'Queue task to requeue');
     }
 

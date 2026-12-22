@@ -2,26 +2,17 @@
 
 namespace Printed\Bundle\Queue\Event;
 
-use Doctrine\Common\EventSubscriber;
 use Doctrine\ORM\Event\PostFlushEventArgs;
-use Doctrine\ORM\Events;
 use Printed\Bundle\Queue\Service\QueueTaskDispatcher;
 
 /**
  * Dispatch all delayed queue tasks from the queue task dispatcher, when Doctrine's postFlush
  * happens.
  */
-class DispatchDelayedQueueTasksEventListener implements EventSubscriber
+class DispatchDelayedQueueTasksEventListener
 {
     public function __construct(private readonly QueueTaskDispatcher $queueTaskDispatcher)
     {
-    }
-
-    public function getSubscribedEvents(): array
-    {
-        return [
-            Events::postFlush,
-        ];
     }
 
     public function postFlush(PostFlushEventArgs $event)

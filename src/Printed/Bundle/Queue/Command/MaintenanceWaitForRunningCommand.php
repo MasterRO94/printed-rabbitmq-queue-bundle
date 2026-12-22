@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Printed\Bundle\Queue\Enum\QueueTaskStatus;
 use Printed\Bundle\Queue\Service\QueueMaintenance;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputArgument;
@@ -17,6 +18,11 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * {@inheritdoc}
  */
+#[AsCommand(
+    name: 'queue:maintenance:wait',
+    description: 'Wait for running tasks to complete and exit',
+    help: 'Check for running queue tasks and output their details, if none then the command exits',
+)]
 class MaintenanceWaitForRunningCommand extends Command
 {
     public function __construct(
@@ -31,10 +37,6 @@ class MaintenanceWaitForRunningCommand extends Command
      */
     protected function configure(): void
     {
-        $this->setName('queue:maintenance:wait');
-        $this->setDescription('Wait for running tasks to complete and exit');
-        $this->setHelp('Check for running queue tasks and output their details, if none then the command exits');
-
         $this->addOption('refresh', 'r', InputArgument::OPTIONAL, 'Refresh every x second(s)', 3);
 
     }

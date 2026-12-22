@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Printed\Bundle\Queue\Repository;
 
 use Doctrine\DBAL\ArrayParameterType;
-use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Printed\Bundle\Queue\EntityInterface\QueueTaskInterface;
 
@@ -154,7 +153,7 @@ class QueueTaskRepository extends EntityRepository
                 {$queueTaskPayloadWhereSql}
         ", $resultSetMappingBuilder);
 
-        $nativeQuery->setParameter(1, $taskPublicIds, Connection::PARAM_STR_ARRAY);
+        $nativeQuery->setParameter(1, $taskPublicIds, ArrayParameterType::STRING);
 
         $result = $nativeQuery->getResult();
 

@@ -13,28 +13,19 @@ The bundle piggybacks off of the `php-amqplib/rabbitmq-bundle` bundle.
 
 ## Setup & Dependencies
 
-* PHP `>=8.1`
-* https://packagist.org/packages/symfony/symfony `^6.0`
-* https://packagist.org/packages/doctrine/orm `~2.14`
-* https://packagist.org/packages/monolog/monolog `~2.8`
+* PHP `>=8.4`
+* https://packagist.org/packages/symfony/symfony `^8.0`
+* https://packagist.org/packages/doctrine/orm `^3.0`
+* https://packagist.org/packages/doctrine/dbal `^4.0`
+* https://packagist.org/packages/monolog/monolog `^3.0`
 * https://packagist.org/packages/ramsey/uuid `~4.7`
-* https://packagist.org/packages/php-amqplib/rabbitmq-bundle `~2.11`
+* https://packagist.org/packages/php-amqplib/rabbitmq-bundle `^2.19`
 
 We assume that you are familiar with the `php-amqplib/rabbitmq-bundle` configuration and setup.
 
-### Special note for memcached users
-Please open `vendor/doctrine/cache/lib/Doctrine/Common/Cache/MemcachedCache.php` file
-in your project and see whether you can find the following piece of code:
-```php
-protected function doContains($id)
-{
-    return false !== $this->memcached->get($id)
-        || $this->memcached->getResultCode() !== Memcached::RES_NOTFOUND;
-}
-```
-If you do, then consider upgrading `doctrine/cache` version to at least `1.7.0`, otherwise
-`CacheQueueMaintenanceStrategy` might be saying that the maintenance mode is up when
-there was any connection issues to your memcached server. 
+### Cache service
+The cache strategies take a PSR-6 cache pool (`Psr\Cache\CacheItemPoolInterface`). See
+`CacheQueueMaintenanceStrategy` for how to namespace it.
 
 ### Bundle configuration
 

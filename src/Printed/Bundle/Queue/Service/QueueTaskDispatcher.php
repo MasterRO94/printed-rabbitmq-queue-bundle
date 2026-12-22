@@ -6,6 +6,7 @@ namespace Printed\Bundle\Queue\Service;
 
 use Closure;
 use DateTime;
+use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use Printed\Bundle\Queue\Entity\QueueTask;
@@ -26,11 +27,14 @@ use Psr\Log\LoggerInterface;
  */
 class QueueTaskDispatcher
 {
-    /** @var ScheduledQueueTask[]|array Of structure { [queuePayloadSplObjectHash: string]: ScheduledQueueTask; } */
+    /** @var ScheduledQueueTask[]|array Of structure { [queuePayloadSplObjectId: int]: ScheduledQueueTask; } */
     protected array $payloadsDelayedUntilNextDoctrineFlush = [];
 
     /** Used to prevent dispatching the on-doctrine-flush payloads recursively */
     private bool $dispatchingOnDoctrineFlushPayloads = false;
+
+    /** Writes the queue tasks, see getQueueTaskEntityManager() */
+    private ?EntityManagerInterface $queueTaskEntityManager = null;
 
     /**
      * @param ProducerInterface $defaultRabbitMqProducer This must be a producer that uses the default RabbitMQ's "(AMQP default)" exchange.
@@ -91,8 +95,12 @@ class QueueTaskDispatcher
 
         $task->setCreatedDate(new DateTime);
 
-        $this->em->persist($task);
-        $this->em->flush($task);
+        $queueTaskEntityManager = $this->getQueueTaskEntityManager();
+        $queueTaskEntityManager->persist($task);
+        $queueTaskEntityManager->flush();
+        $queueTaskEntityManager->clear();
+
+        $task = $this->em->getReference(QueueTask::class, $task->getId());
 
         if ($options['preQueueTaskDispatchFn']) {
             call_user_func($options['preQueueTaskDispatchFn'], $task);
@@ -136,7 +144,7 @@ class QueueTaskDispatcher
      */
     public function dispatchAfterNextEntityManagerFlush(Closure|AbstractQueuePayload $payloadOrPayloadCreatorFn): ScheduledQueueTask
     {
-        $existingScheduledQueueTask = $this->payloadsDelayedUntilNextDoctrineFlush[spl_object_hash($payloadOrPayloadCreatorFn)]
+        $existingScheduledQueueTask = $this->payloadsDelayedUntilNextDoctrineFlush[spl_object_id($payloadOrPayloadCreatorFn)]
             ?? null;
 
         /*
@@ -158,7 +166,7 @@ class QueueTaskDispatcher
             is_callable($payloadOrPayloadCreatorFn) ? $payloadOrPayloadCreatorFn : null
         );
 
-        $this->payloadsDelayedUntilNextDoctrineFlush[spl_object_hash($payloadOrPayloadCreatorFn)] = $scheduledQueueTask;
+        $this->payloadsDelayedUntilNextDoctrineFlush[spl_object_id($payloadOrPayloadCreatorFn)] = $scheduledQueueTask;
 
         return $scheduledQueueTask;
     }
@@ -204,6 +212,20 @@ class QueueTaskDispatcher
         $this->payloadsDelayedUntilNextDoctrineFlush = [];
 
         $this->dispatchingOnDoctrineFlushPayloads = false;
+    }
+
+    /**
+     * ORM 3 cannot flush a single entity, and flushing the app's entity manager here would also write any of its
+     * unrelated pending changes. So the task is written by a separate entity manager that shares the connection (and
+     * so the app's open transaction), the configuration and the event manager of the app's one.
+     */
+    private function getQueueTaskEntityManager(): EntityManagerInterface
+    {
+        return $this->queueTaskEntityManager ??= new EntityManager(
+            $this->em->getConnection(),
+            $this->em->getConfiguration(),
+            $this->em->getEventManager(),
+        );
     }
 
     private function throwIfPayloadInvalid(AbstractQueuePayload $payload): void

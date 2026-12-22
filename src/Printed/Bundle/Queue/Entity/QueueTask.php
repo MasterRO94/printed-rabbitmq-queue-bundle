@@ -183,7 +183,7 @@ class QueueTask implements QueueTaskInterface
         return $this->processId;
     }
 
-    public function setProcessId(int $pid = null)
+    public function setProcessId(?int $pid = null)
     {
         $this->processId = $pid;
 

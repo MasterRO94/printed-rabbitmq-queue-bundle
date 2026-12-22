@@ -18,10 +18,9 @@ abstract class AbstractQueuePayload
     /**
      * Bump this version in child classes to allow for an easy way to validate whether
      * a payload is from a legacy worker. Imagine the deployment process.
-     *
-     * @Assert\NotBlank()
-     * @Assert\Type(type="integer")
      */
+    #[Assert\NotBlank]
+    #[Assert\Type(type: 'integer')]
     protected int $version = 1;
 
     /**

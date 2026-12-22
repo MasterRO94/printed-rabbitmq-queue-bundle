@@ -18,6 +18,7 @@ use Printed\Bundle\Queue\Service\QueueMaintenance;
 use Printed\Bundle\Queue\Service\ServiceContainerParameters;
 use Printed\Bundle\Queue\ValueObject\QueueBundleOptions;
 
+use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 
 use OldSound\RabbitMqBundle\RabbitMq\ConsumerInterface;
@@ -73,7 +74,8 @@ abstract class AbstractQueueConsumer implements ConsumerInterface, ServiceSubscr
      * @param ContainerInterface $locator Services requested by ::getSubscribedServices() are available in this container.
      * @param EntityManagerInterface|null $internalQueueConsumerEntityManager The (potentially dedicated) entity manager
      *  to be used by this abstract class only. Part of preventing the "closed" application's entity manager
-     *  from influencing the ability of this abstract class to track failed queue tasks correctly.
+     *  from influencing the ability of this abstract class to track failed queue tasks correctly. When null, one
+     *  sharing the application's connection, configuration and event manager is created.
      *
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
@@ -91,10 +93,13 @@ abstract class AbstractQueueConsumer implements ConsumerInterface, ServiceSubscr
         $this->newDeploymentsDetector = $locator->get('printed.bundle.queue.service.new_deployments_detector');
         $this->startUpDeploymentStamp = $this->newDeploymentsDetector->getCurrentDeploymentStamp();
 
-        /*
-         * Elect the entity manager to use to process instances of queue task.
-         */
-        $this->internalQueueConsumerEntityManager = $internalQueueConsumerEntityManager ?: $em;
+        // ORM 3 cannot flush one entity, so the task status gets its own entity manager, which leaves the changes the
+        // consumer did not flush unwritten.
+        $this->internalQueueConsumerEntityManager = $internalQueueConsumerEntityManager ?? new EntityManager(
+            $em->getConnection(),
+            $em->getConfiguration(),
+            $em->getEventManager(),
+        );
 
         $this->startUpDateTime = new DateTime();
     }
@@ -280,7 +285,7 @@ abstract class AbstractQueueConsumer implements ConsumerInterface, ServiceSubscr
         };
 
         $this->internalQueueConsumerEntityManager->persist($this->task);
-        $this->internalQueueConsumerEntityManager->flush($this->task);
+        $this->internalQueueConsumerEntityManager->flush();
 
         //  Trigger relevant lifecycle events if necessary.
         if (QueueTaskStatus::CANCELLED === $queueTaskStatus) {
@@ -400,7 +405,7 @@ abstract class AbstractQueueConsumer implements ConsumerInterface, ServiceSubscr
         $this->task->setCompletedDate(new DateTime);
 
         $this->internalQueueConsumerEntityManager->persist($this->task);
-        $this->internalQueueConsumerEntityManager->flush($this->task);
+        $this->internalQueueConsumerEntityManager->flush();
 
         return true;
 
@@ -422,7 +427,7 @@ abstract class AbstractQueueConsumer implements ConsumerInterface, ServiceSubscr
         $this->task->setStartedDate(new DateTime);
 
         $this->internalQueueConsumerEntityManager->persist($this->task);
-        $this->internalQueueConsumerEntityManager->flush($this->task);
+        $this->internalQueueConsumerEntityManager->flush();
 
     }
 
@@ -440,7 +445,7 @@ abstract class AbstractQueueConsumer implements ConsumerInterface, ServiceSubscr
         );
 
         $this->internalQueueConsumerEntityManager->persist($this->task);
-        $this->internalQueueConsumerEntityManager->flush($this->task);
+        $this->internalQueueConsumerEntityManager->flush();
 
     }
 

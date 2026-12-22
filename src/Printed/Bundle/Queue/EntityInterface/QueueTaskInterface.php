@@ -115,7 +115,7 @@ interface QueueTaskInterface
      *
      * @return $this
      */
-    public function setProcessId(int $pid = null);
+    public function setProcessId(?int $pid = null);
 
     /**
      * @return string

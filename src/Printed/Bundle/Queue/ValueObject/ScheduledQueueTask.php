@@ -37,7 +37,7 @@ class ScheduledQueueTask
         if (!$payload && !$payloadCreatorFn) {
             throw new InvalidArgumentException(sprintf(
                 "Can't construct `%s` without providing either the queue payload or the queue payload creator function",
-                get_class()
+                self::class
             ));
         }
     }
@@ -61,7 +61,7 @@ class ScheduledQueueTask
         return $this->preQueueTaskDispatchFn;
     }
 
-    public function setPreQueueTaskDispatchFn(callable $preQueueTaskDispatchFn = null): void
+    public function setPreQueueTaskDispatchFn(?callable $preQueueTaskDispatchFn = null): void
     {
         $this->preQueueTaskDispatchFn = $preQueueTaskDispatchFn;
     }
@@ -80,7 +80,7 @@ class ScheduledQueueTask
         return $this->queueTask;
     }
 
-    public function setQueueTask(QueueTaskInterface $queueTask = null): void
+    public function setQueueTask(?QueueTaskInterface $queueTask = null): void
     {
         $this->queueTask = $queueTask;
     }

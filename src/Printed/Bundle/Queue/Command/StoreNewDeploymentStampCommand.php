@@ -6,6 +6,7 @@ namespace Printed\Bundle\Queue\Command;
 
 use Printed\Bundle\Queue\Service\NewDeploymentsDetector;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -15,6 +16,10 @@ use RabbitMq;
 /**
  * {@inheritdoc}
  */
+#[AsCommand(
+    name: 'queue:store-new-deployment-stamp',
+    description: 'Store a new deployment stamp, so old workers can be told to shut down.',
+)]
 class StoreNewDeploymentStampCommand extends Command
 {
     public function __construct(
@@ -29,9 +34,6 @@ class StoreNewDeploymentStampCommand extends Command
      */
     protected function configure(): void
     {
-        $this->setName('queue:store-new-deployment-stamp');
-        $this->setDescription("Store a new deployment stamp, so old workers can be told to shut down.");
-
         $this->addArgument(
             'new-deployment-stamp',
             InputArgument::OPTIONAL,

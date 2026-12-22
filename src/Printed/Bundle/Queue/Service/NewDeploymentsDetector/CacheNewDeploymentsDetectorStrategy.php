@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Printed\Bundle\Queue\Service\NewDeploymentsDetector;
 
-use Doctrine\Common\Cache\Cache;
+use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -19,19 +19,19 @@ class CacheNewDeploymentsDetectorStrategy implements NewDeploymentsDetectorStrat
     const CACHE_KEY = 'printed_rabbitmq_queue_bundle_deployment_stamp';
 
     public function __construct(
-        private readonly Cache $cache,
+        private readonly CacheItemPoolInterface $cache,
         private readonly LoggerInterface $logger,
     ) {
     }
 
     public function getCurrentDeploymentStamp(): string
     {
-        return $this->cache->fetch(static::CACHE_KEY) ?: 'unset';
+        return $this->cache->getItem(static::CACHE_KEY)->get() ?: 'unset';
     }
 
     public function setCurrentDeploymentStamp(string $deploymentStamp): void
     {
-        $result = $this->cache->save(static::CACHE_KEY, $deploymentStamp);
+        $result = $this->cache->save($this->cache->getItem(static::CACHE_KEY)->set($deploymentStamp));
 
         if ($result) {
             return;
